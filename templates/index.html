@@ -1,0 +1,599 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VoxMemory - Your Voice-Powered Second Brain</title>
+
+<style>
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    padding: 25px;
+    font-family: Arial, sans-serif;
+    background: #100d20;
+    color: white;
+}
+.container { max-width: 1100px; margin: auto; }
+header { text-align: center; margin-bottom: 30px; }
+header h1 { color: #c4a5ff; font-size: 36px; }
+header p { color: #b9b2cc; }
+.card {
+    background: #211b35;
+    padding: 22px;
+    border-radius: 15px;
+    margin-bottom: 22px;
+    border: 1px solid #3a3153;
+}
+h2 { color: #d4bdff; margin-bottom: 18px; font-size: 21px; }
+input, textarea, select {
+    width: 100%;
+    padding: 12px;
+    margin: 8px 0 14px;
+    border-radius: 8px;
+    border: 1px solid #51456f;
+    background: #151126;
+    color: white;
+    font-size: 15px;
+}
+textarea { min-height: 100px; resize: vertical; }
+button {
+    padding: 11px 17px;
+    border: none;
+    border-radius: 8px;
+    background: #9b72e8;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+    margin: 5px 4px 5px 0;
+}
+button:hover { background: #8055d2; }
+.danger { background: #d95365; }
+.success { background: #278c68; }
+.secondary { background: #51456f; }
+.stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 15px;
+    margin-bottom: 22px;
+}
+.stat {
+    background: #211b35;
+    border: 1px solid #3a3153;
+    padding: 20px;
+    border-radius: 12px;
+    text-align: center;
+}
+.stat h3 { font-size: 28px; color: #d4bdff; margin-bottom: 8px; }
+.stat p, .meta { color: #b9b2cc; }
+.memory-item, .reminder-item {
+    background: #171329;
+    border: 1px solid #403657;
+    padding: 15px;
+    border-radius: 10px;
+    margin: 12px 0;
+}
+.memory-item p, .reminder-item p {
+    margin-bottom: 10px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+.meta { font-size: 13px; margin-bottom: 10px; }
+.tag {
+    display: inline-block;
+    background: #443365;
+    color: #e0d0ff;
+    padding: 4px 9px;
+    border-radius: 20px;
+    font-size: 12px;
+    margin-bottom: 8px;
+}
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.message { color: #c4a5ff; margin: 10px 0; }
+.empty { color: #aaa0bf; padding: 15px 0; }
+@media(max-width:650px) {
+    body { padding: 12px; }
+    header h1 { font-size: 28px; }
+    .row { grid-template-columns: 1fr; gap: 0; }
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+    <h1>🧠 VoxMemory</h1>
+    <p>Your Voice-Powered Second Brain</p>
+    <p>Save your thoughts, remember your tasks and never forget important things.</p>
+</header>
+
+<section class="card">
+    <h2>🌐 Language Settings</h2>
+    <label for="language">Choose your language:</label>
+    <select id="language">
+        <option value="en-IN">English</option>
+        <option value="kn-IN">Kannada</option>
+        <option value="hi-IN">Hindi</option>
+        <option value="ta-IN">Tamil</option>
+        <option value="te-IN">Telugu</option>
+        <option value="ml-IN">Malayalam</option>
+        <option value="mr-IN">Marathi</option>
+        <option value="bn-IN">Bengali</option>
+        <option value="gu-IN">Gujarati</option>
+        <option value="pa-IN">Punjabi</option>
+        <option value="ur-IN">Urdu</option>
+    </select>
+</section>
+
+<h2>📊 Dashboard</h2>
+<section class="stats">
+    <div class="stat"><h3 id="totalMemories">0</h3><p>Total Memories</p></div>
+    <div class="stat"><h3 id="totalReminders">0</h3><p>Total Reminders</p></div>
+    <div class="stat"><h3 id="pendingReminders">0</h3><p>Pending Reminders</p></div>
+    <div class="stat"><h3 id="completedReminders">0</h3><p>Completed Reminders</p></div>
+</section>
+
+<section class="card">
+    <h2>💾 Save a New Memory</h2>
+    <label for="memoryContent">Enter your memory:</label>
+    <textarea id="memoryContent" placeholder="Example: My meeting is on Saturday..."></textarea>
+    <label for="memoryCategory">Select category:</label>
+    <select id="memoryCategory">
+        <option value="Personal">Personal</option>
+        <option value="Work">Work</option>
+        <option value="Education">Education</option>
+        <option value="Meetings">Meetings</option>
+        <option value="Important Notes">Important Notes</option>
+    </select>
+    <button onclick="saveMemory()">Save Memory</button>
+    <button class="secondary" onclick="startVoiceInput()">🎤 Voice Input</button>
+    <p id="saveMessage" class="message"></p>
+</section>
+
+<section class="card">
+    <h2>🤖 Ask VoxMemory</h2>
+    <p class="meta">Ask a question to find information in your saved memories.</p>
+    <input id="question" type="text" placeholder="Example: When is my meeting?">
+    <button onclick="askVoxMemory()">Ask</button>
+    <div id="answer" class="message"></div>
+</section>
+
+<section class="card">
+    <h2>📚 My Saved Memories</h2>
+    <button onclick="downloadMemories()">⬇ Download Memories CSV</button>
+
+    <div class="row">
+        <div>
+            <label for="searchMemory">Search memories:</label>
+            <input id="searchMemory" type="text" placeholder="Search..." oninput="displayMemories()">
+        </div>
+        <div>
+            <label for="filterCategory">Filter by category:</label>
+            <select id="filterCategory" onchange="displayMemories()">
+                <option value="All Categories">All Categories</option>
+                <option value="Personal">Personal</option>
+                <option value="Work">Work</option>
+                <option value="Education">Education</option>
+                <option value="Meetings">Meetings</option>
+                <option value="Important Notes">Important Notes</option>
+            </select>
+        </div>
+    </div>
+    <div id="memoryList"><p class="empty">Loading memories...</p></div>
+</section>
+
+<section class="card">
+    <h2>🛡️ Memory Backup & Restore</h2>
+    <p class="meta">Keep a backup of your memories and reminders. You can restore a previously downloaded VoxMemory backup later.</p>
+
+    <button onclick="downloadBackup()">⬇ Download Full Backup (JSON)</button>
+
+    <hr style="border-color:#51456f; margin:20px 0;">
+
+    <label for="backupFile">Select a VoxMemory JSON backup file:</label>
+    <input type="file" id="backupFile" accept=".json,application/json">
+
+    <button class="success" onclick="restoreBackup()">Restore Backup</button>
+    <p id="backupMessage" class="message"></p>
+    <p class="meta">Restore adds the backup entries to your current data. It does not replace or delete existing records. Restoring the same backup more than once can create duplicates.</p>
+</section>
+
+<section class="card">
+    <h2>⏰ Create a Reminder</h2>
+    <label for="reminderContent">Reminder details:</label>
+    <input id="reminderContent" type="text" placeholder="Example: Complete project">
+    <label for="reminderDate">Select date and time:</label>
+    <input id="reminderDate" type="datetime-local">
+    <button onclick="createReminder()">Add Reminder</button>
+    <p id="reminderMessage" class="message"></p>
+</section>
+
+<section class="card">
+    <h2>🔔 My Reminders</h2>
+    <div id="reminderList"><p class="empty">Loading reminders...</p></div>
+</section>
+
+</div>
+
+<script>
+let memories = [];
+let reminders = [];
+let notifiedReminders = new Set();
+
+async function loadDashboard() {
+    try {
+        const response = await fetch("/api/dashboard");
+        if (!response.ok) throw new Error("Dashboard failed");
+        const data = await response.json();
+
+        document.getElementById("totalMemories").textContent = data.total_memories ?? 0;
+        document.getElementById("totalReminders").textContent = data.total_reminders ?? 0;
+        document.getElementById("pendingReminders").textContent = data.pending_reminders ?? 0;
+        document.getElementById("completedReminders").textContent = data.completed_reminders ?? 0;
+    } catch (error) {
+        console.error(error);
+    }
+}
+
+async function loadMemories() {
+    try {
+        const response = await fetch("/api/memories");
+        if (!response.ok) throw new Error("Could not load memories");
+        memories = await response.json();
+        displayMemories();
+    } catch (error) {
+        document.getElementById("memoryList").textContent = "Unable to load memories.";
+    }
+}
+
+async function saveMemory() {
+    const content = document.getElementById("memoryContent").value.trim();
+    const category = document.getElementById("memoryCategory").value;
+    const message = document.getElementById("saveMessage");
+
+    if (!content) {
+        message.textContent = "Please enter a memory.";
+        return;
+    }
+
+    try {
+        const response = await fetch("/api/memories", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({content, category})
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Could not save");
+
+        message.textContent = "Memory saved successfully!";
+        document.getElementById("memoryContent").value = "";
+        await loadMemories();
+        await loadDashboard();
+    } catch (error) {
+        message.textContent = error.message;
+    }
+}
+
+function displayMemories() {
+    const list = document.getElementById("memoryList");
+    const search = document.getElementById("searchMemory").value.toLowerCase().trim();
+    const category = document.getElementById("filterCategory").value;
+
+    const filtered = memories.filter(memory => {
+        const content = (memory.content || "").toLowerCase();
+        const matchesSearch = content.includes(search);
+        const matchesCategory = category === "All Categories" ||
+            (memory.category || "Personal") === category;
+        return matchesSearch && matchesCategory;
+    });
+
+    if (!filtered.length) {
+        list.innerHTML = '<p class="empty">No memories found.</p>';
+        return;
+    }
+
+    list.innerHTML = filtered.map(memory => `
+        <div class="memory-item">
+            <span class="tag">${escapeHTML(memory.category || "Personal")}</span>
+            <p>${escapeHTML(memory.content)}</p>
+            <div class="meta">Saved: ${escapeHTML(memory.created_at || "")}</div>
+            <button onclick="editMemory(${memory.id})">✏ Edit</button>
+            <button class="danger" onclick="deleteMemory(${memory.id})">Delete</button>
+        </div>
+    `).join("");
+}
+
+async function editMemory(id) {
+    const memory = memories.find(item => item.id === id);
+    if (!memory) return;
+
+    const content = prompt("Edit your memory:", memory.content);
+    if (content === null) return;
+    if (!content.trim()) {
+        alert("Memory cannot be empty.");
+        return;
+    }
+
+    const category = prompt(
+        "Enter category: Personal, Work, Education, Meetings, Important Notes",
+        memory.category || "Personal"
+    );
+    if (category === null) return;
+
+    const allowed = ["Personal", "Work", "Education", "Meetings", "Important Notes"];
+    if (!allowed.includes(category.trim())) {
+        alert("Please enter a valid category exactly as shown.");
+        return;
+    }
+
+    try {
+        const response = await fetch(`/api/memories/${id}`, {
+            method: "PUT",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({content: content.trim(), category: category.trim()})
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Update failed");
+
+        await loadMemories();
+        await loadDashboard();
+        alert("Memory updated successfully!");
+    } catch (error) {
+        alert(error.message);
+    }
+}
+
+async function deleteMemory(id) {
+    if (!confirm("Are you sure you want to delete this memory?")) return;
+    try {
+        const response = await fetch(`/api/memories/${id}`, {method: "DELETE"});
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Delete failed");
+        await loadMemories();
+        await loadDashboard();
+    } catch (error) {
+        alert(error.message);
+    }
+}
+
+function askVoxMemory() {
+    const question = document.getElementById("question").value.toLowerCase().trim();
+    const answer = document.getElementById("answer");
+
+    if (!question) {
+        answer.textContent = "Please enter your question.";
+        return;
+    }
+
+    const words = question.replace(/[?.,!]/g, "").split(/\s+/).filter(word => word.length > 2);
+    const matches = memories.filter(memory => {
+        const content = (memory.content || "").toLowerCase();
+        return words.some(word => content.includes(word));
+    });
+
+    if (!matches.length) {
+        answer.textContent = "I couldn't find a matching memory.";
+        return;
+    }
+
+    answer.innerHTML = "<strong>Here is what I found:</strong><br>" +
+        matches.map(memory => "• " + escapeHTML(memory.content)).join("<br>");
+}
+
+function startVoiceInput() {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+        alert("Voice recognition is not supported in this browser.");
+        return;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = document.getElementById("language").value;
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    recognition.onresult = event => {
+        document.getElementById("memoryContent").value =
+            event.results[0][0].transcript;
+    };
+    recognition.onerror = event => alert("Voice input error: " + event.error);
+    recognition.start();
+}
+
+async function createReminder() {
+    const content = document.getElementById("reminderContent").value.trim();
+    const remind_at = document.getElementById("reminderDate").value;
+    const message = document.getElementById("reminderMessage");
+
+    if (!content || !remind_at) {
+        message.textContent = "Enter reminder details and date/time.";
+        return;
+    }
+
+    try {
+        const response = await fetch("/api/reminders", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({content, remind_at})
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Could not save");
+
+        message.textContent = "Reminder created successfully!";
+        document.getElementById("reminderContent").value = "";
+        document.getElementById("reminderDate").value = "";
+        await loadReminders();
+        await loadDashboard();
+    } catch (error) {
+        message.textContent = error.message;
+    }
+}
+
+async function loadReminders() {
+    try {
+        const response = await fetch("/api/reminders");
+        if (!response.ok) throw new Error("Could not load reminders");
+        reminders = await response.json();
+        displayReminders();
+    } catch (error) {
+        document.getElementById("reminderList").textContent = "Unable to load reminders.";
+    }
+}
+
+function displayReminders() {
+    const list = document.getElementById("reminderList");
+
+    if (!reminders.length) {
+        list.innerHTML = '<p class="empty">No reminders yet.</p>';
+        return;
+    }
+
+    list.innerHTML = reminders.map(reminder => `
+        <div class="reminder-item">
+            <p>${escapeHTML(reminder.content)}</p>
+            <div class="meta">Reminder: ${escapeHTML(reminder.remind_at)}</div>
+            <div class="meta">Status: ${Number(reminder.is_done) === 1 ? "Completed" : "Pending"}</div>
+            ${Number(reminder.is_done) === 0
+                ? `<button class="success" onclick="completeReminder(${reminder.id})">Mark Complete</button>`
+                : ""}
+            <button class="danger" onclick="deleteReminder(${reminder.id})">Delete</button>
+        </div>
+    `).join("");
+}
+
+async function completeReminder(id) {
+    try {
+        const response = await fetch(`/api/reminders/${id}`, {method: "PUT"});
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Update failed");
+        await loadReminders();
+        await loadDashboard();
+    } catch (error) {
+        alert(error.message);
+    }
+}
+
+async function deleteReminder(id) {
+    if (!confirm("Delete this reminder?")) return;
+    try {
+        const response = await fetch(`/api/reminders/${id}`, {method: "DELETE"});
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Delete failed");
+        await loadReminders();
+        await loadDashboard();
+    } catch (error) {
+        alert(error.message);
+    }
+}
+
+function downloadMemories() {
+    window.location.href = "/api/export/memories";
+}
+
+// DOWNLOAD FULL JSON BACKUP
+function downloadBackup() {
+    window.location.href = "/api/backup";
+}
+
+// RESTORE JSON BACKUP
+async function restoreBackup() {
+    const fileInput = document.getElementById("backupFile");
+    const message = document.getElementById("backupMessage");
+    const file = fileInput.files[0];
+
+    if (!file) {
+        message.textContent = "Please select a JSON backup file first.";
+        return;
+    }
+
+    if (!file.name.toLowerCase().endsWith(".json")) {
+        message.textContent = "Please select a .json backup file.";
+        return;
+    }
+
+    if (!confirm("Restore this backup? Its entries will be added to your existing data. Existing data will not be deleted.")) {
+        return;
+    }
+
+    const formData = new FormData();
+    formData.append("backup", file);
+
+    try {
+        message.textContent = "Restoring backup...";
+
+        const response = await fetch("/api/restore", {
+            method: "POST",
+            body: formData
+        });
+
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Restore failed");
+
+        message.textContent =
+            `${data.message} Memories: ${data.memories_restored}. Reminders: ${data.reminders_restored}.`;
+
+        await loadMemories();
+        await loadReminders();
+        await loadDashboard();
+    } catch (error) {
+        message.textContent = error.message;
+    }
+}
+
+async function requestNotificationPermission() {
+    if ("Notification" in window && Notification.permission === "default") {
+        try {
+            await Notification.requestPermission();
+        } catch (error) {
+            console.log("Notification permission unavailable.");
+        }
+    }
+}
+
+function checkDueReminders() {
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+
+    const now = new Date();
+
+    reminders.forEach(reminder => {
+        if (Number(reminder.is_done) === 1) return;
+
+        const reminderDate = new Date(reminder.remind_at);
+        if (Number.isNaN(reminderDate.getTime())) return;
+
+        const key = String(reminder.id);
+
+        if (reminderDate <= now && !notifiedReminders.has(key)) {
+            new Notification("VoxMemory Reminder", {body: reminder.content});
+            notifiedReminders.add(key);
+        }
+    });
+}
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[character]);
+}
+
+async function initializeApp() {
+    await requestNotificationPermission();
+    await Promise.all([loadDashboard(), loadMemories(), loadReminders()]);
+    checkDueReminders();
+
+    setInterval(async () => {
+        await loadReminders();
+        checkDueReminders();
+    }, 30000);
+}
+
+initializeApp();
+</script>
+</body>
+</html>
